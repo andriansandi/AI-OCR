@@ -9,7 +9,36 @@
  */
 
 export default {
-	async fetch(request, env, ctx) {
-		return new Response('Hello World!');
-	},
+  async fetch(request, env) {
+    const formData = await request.formData();
+    const file = formData.get("file");
+
+    if (!file) {
+      return Response.json({ error: "No file uploaded" }, { status: 400 });
+    }
+
+    const bytes = await file.arrayBuffer();
+    const image = [...new Uint8Array(bytes)];
+
+    const result = await env.AI.run(
+      "@cf/llava-hf/llava-1.5-7b-hf",
+      {
+		prompt: `
+		Extract ALL numbers you see in the image.
+		Return them separated by commas.
+		Do NOT describe the image. Only output numbers.
+		`,
+        image
+      }
+    );
+
+    const raw = (result.description || "").trim();
+
+    // convert "5.35" or "5,35" → number
+    const distance = parseFloat(raw.replace(",", "."));
+
+    return Response.json({
+      distance: isNaN(distance) ? null : distance,
+    });
+  }
 };
