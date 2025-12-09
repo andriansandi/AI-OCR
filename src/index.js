@@ -10,6 +10,13 @@
 
 export default {
   async fetch(request, env) {
+    if (request.method !== "POST") {
+      return Response.json(
+        { error: "Method Not Allowed. Use POST with form-data file upload." },
+        { status: 405 }
+      );
+    }
+
     const formData = await request.formData();
     const file = formData.get("file");
 
@@ -23,18 +30,17 @@ export default {
     const result = await env.AI.run(
       "@cf/llava-hf/llava-1.5-7b-hf",
       {
-		prompt: `
-		Extract ALL numbers you see in the image.
-		Return them separated by commas.
-		Do NOT describe the image. Only output numbers.
-		`,
+        prompt: `
+        Extract ALL numbers you see in the image.
+        Return them separated by commas.
+        Do NOT describe the image. Only output numbers.
+        `,
         image
       }
     );
 
     const raw = (result.description || "").trim();
 
-    // convert "5.35" or "5,35" → number
     const distance = parseFloat(raw.replace(",", "."));
 
     return Response.json({
